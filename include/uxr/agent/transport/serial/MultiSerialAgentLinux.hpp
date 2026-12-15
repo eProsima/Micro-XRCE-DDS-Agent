@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <sys/poll.h>
+#include <sys/select.h>
 
 #include <mutex>
 #include <condition_variable>
