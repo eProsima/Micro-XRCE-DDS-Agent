@@ -97,11 +97,13 @@ speed_t getBaudRate(
     {
         rv = B115200;
     }
+#ifdef B230400
     else if (0 == strcmp(baudrate_str, "230400"))
     {
         rv = B230400;
     }
-#ifndef __APPLE__
+#endif // B230400
+#if !defined(__APPLE__) && !defined(__QNX__)
     else if (0 == strcmp(baudrate_str, "460800"))
     {
         rv = B460800;
@@ -150,7 +152,7 @@ speed_t getBaudRate(
     {
         rv = B4000000;
     }
-#endif // __APPLE__
+#endif // !__APPLE__ && !__QNX__
     else
     {
         speed_t custom_baud_rate = (speed_t)atoi(baudrate_str);
