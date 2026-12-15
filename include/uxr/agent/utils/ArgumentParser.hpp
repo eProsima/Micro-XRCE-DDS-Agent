@@ -1078,11 +1078,19 @@ public:
         attr.c_cflag |= unsigned(CS8);      // Set 8 data bits.
         if (flow_control)
         {
+#ifdef CRTSCTS
             attr.c_cflag |= unsigned(CRTSCTS);  // Enable hardware flow control.
+#elif defined(IHFLOW) && defined(OHFLOW)
+            attr.c_cflag |= unsigned(IHFLOW | OHFLOW); // Enable hardware flow control (QNX).
+#endif // ifdef CRTSCTS
         }
         else
         {
+#ifdef CRTSCTS
             attr.c_cflag &= unsigned(~CRTSCTS); // Disable hardware flow control.
+#elif defined(IHFLOW) && defined(OHFLOW)
+            attr.c_cflag &= unsigned(~(IHFLOW | OHFLOW)); // Disable hardware flow control (QNX).
+#endif // ifdef CRTSCTS
         }
 
         /* Setting LOCAL OPTIONS. */
@@ -1110,12 +1118,12 @@ public:
 
         /* Setting baudrate. */
         speed_t baudrate = getBaudRate(baudrate_str);
-#if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__
+#if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__ || __QNX__
         attr.c_ispeed = baudrate;
-#endif // if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__
-#if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__
+#endif // if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__ || __QNX__
+#if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__ || __QNX__
         attr.c_ospeed = baudrate;
-#endif // if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__
+#endif // if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__ || __QNX__
 
         return attr;
     }
