@@ -46,6 +46,15 @@ public:
         table.push_back(std::make_tuple("38400",      B38400));
         table.push_back(std::make_tuple("57600",      B57600));
         table.push_back(std::make_tuple("115200",     B115200));
+#if defined(__QNX__)
+        // QNX's termios.h stops at B115200 and its speed_t is the rate itself,
+        // so higher rates take the custom path and come back unchanged.
+        for (const char* rate : {"230400", "460800", "500000", "576000", "921600", "1000000", "1152000",
+                                 "1500000", "2000000", "2500000", "3000000", "3500000", "4000000"})
+        {
+            table.push_back(std::make_tuple(rate, speed_t(atoi(rate))));
+        }
+#else
         table.push_back(std::make_tuple("230400",     B230400));
         table.push_back(std::make_tuple("460800",     B460800));
         table.push_back(std::make_tuple("500000",     B500000));
@@ -59,6 +68,7 @@ public:
         table.push_back(std::make_tuple("3000000",    B3000000));
         table.push_back(std::make_tuple("3500000",    B3500000));
         table.push_back(std::make_tuple("4000000",    B4000000));
+#endif // __QNX__
         table.push_back(std::make_tuple("11",         speed_t(11)));
     }
 
