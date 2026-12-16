@@ -79,6 +79,13 @@ public:
         return subheader_;
     }
 
+    /* True if the payload of the current submessage is fully contained in the message. */
+    bool has_complete_submessage() const
+    {
+        const size_t position = deserializer_.get_serialized_data_length();
+        return (position <= len_) && (subheader_.submessage_length() <= (len_ - position));
+    }
+
     template<class T>
     bool get_payload(
             T& data);

@@ -282,7 +282,7 @@ public:
 
 private:
 
-    const std::shared_ptr<CedParticipant>& participant_;
+    const std::shared_ptr<CedParticipant> participant_;
 };
 
 /**********************************************************************************************************************

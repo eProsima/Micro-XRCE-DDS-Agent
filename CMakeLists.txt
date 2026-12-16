@@ -67,6 +67,7 @@ set(UAGENT_CONFIG_TCP_MAX_CONNECTIONS          100      CACHE STRING "Maximum TC
 set(UAGENT_CONFIG_TCP_MAX_BACKLOG_CONNECTIONS  100      CACHE STRING "Maximum TCP backlog connection allowed.")
 set(UAGENT_CONFIG_SERVER_QUEUE_MAX_SIZE        32000    CACHE STRING "Maximum server's queues size.")
 set(UAGENT_CONFIG_CLIENT_DEAD_TIME             30000    CACHE STRING "Client dead time in milliseconds.")
+set(UAGENT_CONFIG_MAX_FRAGMENTED_MESSAGE_SIZE  8388608  CACHE STRING "Maximum size in bytes, header included, of a message reassembled from fragments in a reliable input stream.")
 set(UAGENT_SERVER_BUFFER_SIZE                  65535    CACHE STRING "Server buffer size.")
 
 # Off-standard features and tweaks
@@ -380,6 +381,7 @@ if(UAGENT_BUILD_TESTS)
         add_subdirectory(test/unittest)
         add_subdirectory(test/unittest/agent)
         add_subdirectory(test/blackbox/tree)
+        add_subdirectory(test/blackbox/security)
         add_subdirectory(test/unittest/processor)
     endif()
     if(UAGENT_CED_PROFILE)

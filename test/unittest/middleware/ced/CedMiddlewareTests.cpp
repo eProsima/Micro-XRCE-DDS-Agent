@@ -435,6 +435,21 @@ TEST_F(CedMiddlewareUnitTests, DeleteSubscriber)
     EXPECT_TRUE(middleware_.create_subscriber_by_xml(0, 0, subscriber_xml));
 }
 
+/*
+ * A CedSubscriber must own its participant. It must not depend on the lifetime of the
+ * shared_ptr it was created from (in the middleware, the one stored in the participants map).
+ */
+TEST(CedEntitiesUnitTests, SubscriberOwnsParticipant)
+{
+    std::shared_ptr<CedParticipant> participant = std::make_shared<CedParticipant>(0);
+    const CedParticipant* const participant_raw = participant.get();
+
+    CedSubscriber subscriber(participant);
+    participant.reset();
+
+    EXPECT_EQ(participant_raw, subscriber.get_participant().get());
+}
+
 TEST_F(CedMiddlewareUnitTests, CreateDataWriterByRef)
 {
     std::string participant_ref{"Participant"};

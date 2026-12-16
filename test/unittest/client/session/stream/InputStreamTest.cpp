@@ -14,10 +14,12 @@
 
 
 #include <uxr/agent/client/session/stream/InputStream.hpp>
+#include <algorithm>
 #include <cstring>
 #include <map>
 #include <queue>
 #include <mutex>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -203,6 +205,42 @@ public:
     {
     }
 
+    /* Pushes a message with one FRAGMENT submessage: 4 bytes of header, as the session ID has no client key,
+     * 4 bytes of subheader and 'payload_size' bytes of payload, all of them set to 'payload'. */
+    void push_fragment(
+            uint16_t payload_size,
+            uint8_t payload,
+            bool last)
+    {
+        uint8_t flags = dds::xrce::FLAG_LITTLE_ENDIANNESS;
+        if (last)
+        {
+            flags |= dds::xrce::FLAG_LAST_FRAGMENT;
+        }
+        std::vector<uint8_t> buf = {
+            0x81, 0x80, 0x00, 0x00,
+            dds::xrce::FRAGMENT, flags, static_cast<uint8_t>(payload_size), static_cast<uint8_t>(payload_size >> 8)
+        };
+        buf.resize(buf.size() + payload_size, payload);
+        InputMessagePtr fragment(new InputMessage(buf.data(), buf.size()));
+        ASSERT_TRUE(fragment->prepare_next_submessage());
+        reliable_stream_.push_fragment(fragment);
+    }
+
+    /* Pushes FRAGMENT submessages, none of them the last one, until the message being reassembled,
+     * header included, is 'size' bytes long. */
+    void fill_fragmented_message(
+            size_t size)
+    {
+        size_t remaining = size - 4;
+        while (0 < remaining)
+        {
+            uint16_t payload_size = static_cast<uint16_t>(std::min<size_t>(remaining, UINT16_MAX));
+            push_fragment(payload_size, 0xAA, false);
+            remaining -= payload_size;
+        }
+    }
+
 public:
 
     ReliableInputStream reliable_stream_;
@@ -329,6 +367,102 @@ TEST_F(ReliableInputStreamTest, ResetDiscardsFragments)
     push_fragment(0xCC, true);
     reliable_stream_.reset();
     ASSERT_FALSE(reliable_stream_.pop_fragment_message(input_message));
+}
+
+TEST_F(ReliableInputStreamTest, FragmentWithoutPayloadIsDiscarded)
+{
+    /* A FRAGMENT submessage that declares 65535 bytes of payload but carries none. */
+    uint8_t forged_buf[] = {
+        0x81, 0x80, 0x00, 0x00,
+        dds::xrce::FRAGMENT, dds::xrce::FLAG_LITTLE_ENDIANNESS, 0xFF, 0xFF
+    };
+    InputMessagePtr forged_fragment(new InputMessage(forged_buf, sizeof(forged_buf)));
+    ASSERT_TRUE(forged_fragment->prepare_next_submessage());
+    reliable_stream_.push_fragment(forged_fragment);
+
+    /* A valid last FRAGMENT submessage with 4 bytes of payload. */
+    uint8_t last_buf[] = {
+        0x81, 0x80, 0x01, 0x00,
+        dds::xrce::FRAGMENT, dds::xrce::FLAG_LITTLE_ENDIANNESS | dds::xrce::FLAG_LAST_FRAGMENT, 0x04, 0x00,
+        0xBB, 0xBB, 0xBB, 0xBB
+    };
+    InputMessagePtr last_fragment(new InputMessage(last_buf, sizeof(last_buf)));
+    ASSERT_TRUE(last_fragment->prepare_next_submessage());
+    reliable_stream_.push_fragment(last_fragment);
+
+    /* The reassembled message holds the bytes that were received only. */
+    InputMessagePtr input_message;
+    ASSERT_TRUE(reliable_stream_.pop_fragment_message(input_message));
+    const uint8_t expected[] = {0x81, 0x80, 0x01, 0x00, 0xBB, 0xBB, 0xBB, 0xBB};
+    ASSERT_EQ(input_message->get_len(), sizeof(expected));
+    ASSERT_EQ(0, memcmp(input_message->get_buf(), expected, sizeof(expected)));
+}
+
+TEST_F(ReliableInputStreamTest, FragmentedMessageAtMaxSizeIsDelivered)
+{
+    /* A message of MAX_FRAGMENTED_MESSAGE_SIZE bytes, header included, ending with 4 bytes of payload. */
+    fill_fragmented_message(MAX_FRAGMENTED_MESSAGE_SIZE - 4);
+    push_fragment(4, 0xBB, true);
+
+    /* The message is delivered complete. */
+    InputMessagePtr input_message;
+    ASSERT_TRUE(reliable_stream_.pop_fragment_message(input_message));
+    ASSERT_EQ(input_message->get_len(), MAX_FRAGMENTED_MESSAGE_SIZE);
+    const uint8_t expected_end[] = {0xBB, 0xBB, 0xBB, 0xBB};
+    ASSERT_EQ(0, memcmp(input_message->get_buf() + MAX_FRAGMENTED_MESSAGE_SIZE - 4, expected_end,
+            sizeof(expected_end)));
+}
+
+TEST_F(ReliableInputStreamTest, FragmentedMessageOverMaxSizeIsDiscarded)
+{
+    /* A message reaches MAX_FRAGMENTED_MESSAGE_SIZE bytes, header included, and one more byte exceeds it. */
+    fill_fragmented_message(MAX_FRAGMENTED_MESSAGE_SIZE);
+    push_fragment(1, 0xAA, false);
+
+    /* The rest of that message, up to its last fragment, is discarded too: it is not delivered as a new message. */
+    push_fragment(4, 0xAA, false);
+    push_fragment(4, 0xAA, true);
+    InputMessagePtr input_message;
+    ASSERT_FALSE(reliable_stream_.pop_fragment_message(input_message));
+
+    /* The next message is delivered complete. */
+    push_fragment(4, 0xBB, true);
+    ASSERT_TRUE(reliable_stream_.pop_fragment_message(input_message));
+    const uint8_t expected[] = {0x81, 0x80, 0x00, 0x00, 0xBB, 0xBB, 0xBB, 0xBB};
+    ASSERT_EQ(input_message->get_len(), sizeof(expected));
+    ASSERT_EQ(0, memcmp(input_message->get_buf(), expected, sizeof(expected)));
+}
+
+TEST_F(ReliableInputStreamTest, FragmentedMessageOverMaxSizeInItsLastFragmentIsDiscarded)
+{
+    /* A message exceeds MAX_FRAGMENTED_MESSAGE_SIZE bytes, header included, in its last fragment. */
+    fill_fragmented_message(MAX_FRAGMENTED_MESSAGE_SIZE);
+    push_fragment(1, 0xAA, true);
+    InputMessagePtr input_message;
+    ASSERT_FALSE(reliable_stream_.pop_fragment_message(input_message));
+
+    /* Nothing else is left to discard: the next message is delivered complete. */
+    push_fragment(4, 0xBB, true);
+    ASSERT_TRUE(reliable_stream_.pop_fragment_message(input_message));
+    const uint8_t expected[] = {0x81, 0x80, 0x00, 0x00, 0xBB, 0xBB, 0xBB, 0xBB};
+    ASSERT_EQ(input_message->get_len(), sizeof(expected));
+    ASSERT_EQ(0, memcmp(input_message->get_buf(), expected, sizeof(expected)));
+}
+
+TEST_F(ReliableInputStreamTest, ResetStopsDiscardingFragments)
+{
+    /* A message exceeds MAX_FRAGMENTED_MESSAGE_SIZE bytes, header included, before its last fragment. */
+    fill_fragmented_message(MAX_FRAGMENTED_MESSAGE_SIZE);
+    push_fragment(1, 0xAA, false);
+
+    /* After a reset, the first message is delivered complete. */
+    reliable_stream_.reset();
+    push_fragment(4, 0xBB, true);
+    InputMessagePtr input_message;
+    ASSERT_TRUE(reliable_stream_.pop_fragment_message(input_message));
+    const uint8_t expected[] = {0x81, 0x80, 0x00, 0x00, 0xBB, 0xBB, 0xBB, 0xBB};
+    ASSERT_EQ(input_message->get_len(), sizeof(expected));
+    ASSERT_EQ(0, memcmp(input_message->get_buf(), expected, sizeof(expected)));
 }
 
 TEST_F(ReliableInputStreamTest, BorderCases)

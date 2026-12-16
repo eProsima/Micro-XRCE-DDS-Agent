@@ -20,7 +20,10 @@
 #include <uxr/agent/types/MessageHeader.hpp>
 #include <uxr/agent/types/SubMessageHeader.hpp>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
+
+#include <memory>
 
 namespace eprosima {
 namespace uxr {
@@ -120,6 +123,41 @@ TEST_F(RootTests, DeleteNoExistingClient)
 
     response = root_.delete_client(fake_client_key);
     ASSERT_EQ(dds::xrce::STATUS_ERR_UNKNOWN_REFERENCE, response.status());
+}
+
+TEST_F(RootTests, CreateClientWithDifferentSessionReleasesPreviousClient)
+{
+    const uint8_t session_id_1 = 0x01;
+    const uint8_t session_id_2 = 0x02;
+
+    dds::xrce::CLIENT_Representation client_representation_1 = generate_client_representation();
+    client_representation_1.session_id(session_id_1);
+    dds::xrce::CLIENT_Representation client_representation_2 = generate_client_representation();
+    client_representation_2.session_id(session_id_2);
+
+    dds::xrce::AGENT_Representation agent_representation;
+
+    // Create client with session 1
+    dds::xrce::ResultStatus response = root_.create_client(
+        client_representation_1,
+        agent_representation,
+        Middleware::Kind::FAST);
+    ASSERT_EQ(dds::xrce::STATUS_OK, response.status());
+    std::shared_ptr<ProxyClient> old_client = root_.get_client(client_key);
+    ASSERT_NE(old_client, nullptr);
+
+    // Expect the old client to be released when creating a new client with a different session
+    EXPECT_CALL(*old_client, release()).Times(1);
+
+    // Create client with session 2
+    response = root_.create_client(
+        client_representation_2,
+        agent_representation,
+        Middleware::Kind::FAST);
+    ASSERT_EQ(dds::xrce::STATUS_OK, response.status());
+    std::shared_ptr<ProxyClient> new_client = root_.get_client(client_key);
+    ASSERT_NE(new_client, nullptr);
+    ASSERT_NE(old_client, new_client);
 }
 
 /*
