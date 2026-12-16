@@ -257,6 +257,22 @@ public:
             uint16_t topic_id,
             const dds::xrce::OBJK_Topic_Binary& topic_xrce) const = 0;
 
+    virtual bool matched_publisher_from_xml(
+            uint16_t publisher_id,
+            const std::string& xml) const = 0;
+
+    virtual bool matched_publisher_from_bin(
+            uint16_t publisher_id,
+            const dds::xrce::OBJK_Publisher_Binary& publisher_xrce) const = 0;
+
+    virtual bool matched_subscriber_from_xml(
+            uint16_t subscriber_id,
+            const std::string& xml) const = 0;
+
+    virtual bool matched_subscriber_from_bin(
+            uint16_t subscriber_id,
+            const dds::xrce::OBJK_Subscriber_Binary& subscriber_xrce) const = 0;
+
     virtual bool matched_datawriter_from_ref(
             uint16_t datawriter_id,
             const std::string& ref) const = 0;

@@ -245,6 +245,10 @@ public:
             const std::string& xml);
     bool create_by_bin(
             const dds::xrce::OBJK_Publisher_Binary&  publisher_xrce);
+    bool match_from_xml(
+            const std::string& xml) const;
+    bool match_from_bin(
+            const dds::xrce::OBJK_Publisher_Binary& publisher_xrce) const;
 
     fastdds::dds::Publisher* get_ptr() const
     {
@@ -296,6 +300,10 @@ public:
             const std::string& xml);
     bool create_by_bin(
             const dds::xrce::OBJK_Subscriber_Binary&  subscriber_xrce);
+    bool match_from_xml(
+            const std::string& xml) const;
+    bool match_from_bin(
+            const dds::xrce::OBJK_Subscriber_Binary& subscriber_xrce) const;
 
     fastdds::dds::Subscriber* get_ptr() const
     {

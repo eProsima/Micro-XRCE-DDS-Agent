@@ -578,6 +578,54 @@ public:
             const dds::xrce::OBJK_Topic_Binary& topic_xrce) const override;
 
     /**
+     * @brief Checks whether an existing CedPublisher, identified by the publisher_id, matches with the new
+     *        CedPublisher that would result from the creation of a new one using the XML representation.
+     *        CedPublishers have no QoS, so they always match.
+     * @param publisher_id  The existing CedPublisher identifier.
+     * @param xml           The XML that represents the new CedPublisher. Ignored.
+     * @return true if the CedPublisher exists, and false in other case.
+     */
+    bool matched_publisher_from_xml(
+            uint16_t publisher_id,
+            const std::string& xml) const override;
+
+    /**
+     * @brief Checks whether an existing CedPublisher, identified by the publisher_id, matches with the new
+     *        CedPublisher that would result from the creation of a new one using the binary representation.
+     *        CedPublishers have no QoS, so they always match.
+     * @param publisher_id      The existing CedPublisher identifier.
+     * @param publisher_xrce    XRCE Publisher binary representation. Ignored.
+     * @return true if the CedPublisher exists, and false in other case.
+     */
+    bool matched_publisher_from_bin(
+            uint16_t publisher_id,
+            const dds::xrce::OBJK_Publisher_Binary& publisher_xrce) const override;
+
+    /**
+     * @brief Checks whether an existing CedSubscriber, identified by the subscriber_id, matches with the new
+     *        CedSubscriber that would result from the creation of a new one using the XML representation.
+     *        CedSubscribers have no QoS, so they always match.
+     * @param subscriber_id The existing CedSubscriber identifier.
+     * @param xml           The XML that represents the new CedSubscriber. Ignored.
+     * @return true if the CedSubscriber exists, and false in other case.
+     */
+    bool matched_subscriber_from_xml(
+            uint16_t subscriber_id,
+            const std::string& xml) const override;
+
+    /**
+     * @brief Checks whether an existing CedSubscriber, identified by the subscriber_id, matches with the new
+     *        CedSubscriber that would result from the creation of a new one using the binary representation.
+     *        CedSubscribers have no QoS, so they always match.
+     * @param subscriber_id     The existing CedSubscriber identifier.
+     * @param subscriber_xrce   XRCE Subscriber binary representation. Ignored.
+     * @return true if the CedSubscriber exists, and false in other case.
+     */
+    bool matched_subscriber_from_bin(
+            uint16_t subscriber_id,
+            const dds::xrce::OBJK_Subscriber_Binary& subscriber_xrce) const override;
+
+    /**
      * @brief Checks whether an existing CedDataWriter, identified by the datawriter_id, matches with the new
      *        CedDataWriter that would result from the creation of a new one using the reference representation.
      *        It is considered that the CedDataWriters match if both are associated to the same CedGlobalTopic.

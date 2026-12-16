@@ -642,6 +642,35 @@ bool FastDDSPublisher::create_by_bin(
     return rv;
 }
 
+bool FastDDSPublisher::match_from_xml(
+        const std::string& xml) const
+{
+    bool rv = false;
+    if (nullptr != ptr_)
+    {
+        fastdds::dds::PublisherQos qos = participant_->get_ptr()->get_default_publisher_qos();
+        if (xml.size() == 0 ||
+                fastdds::dds::RETCODE_OK == participant_->get_ptr()->get_publisher_qos_from_xml(xml, qos))
+        {
+            rv = (ptr_->get_qos() == qos);
+        }
+    }
+    return rv;
+}
+
+bool FastDDSPublisher::match_from_bin(
+        const dds::xrce::OBJK_Publisher_Binary& publisher_xrce) const
+{
+    bool rv = false;
+    if (nullptr != ptr_)
+    {
+        fastdds::dds::PublisherQos qos = fastdds::dds::PUBLISHER_QOS_DEFAULT;
+        set_qos_from_xrce_object(qos, publisher_xrce);
+        rv = (ptr_->get_qos() == qos);
+    }
+    return rv;
+}
+
 fastdds::dds::DataWriter* FastDDSPublisher::create_datawriter(
         fastdds::dds::Topic* topic,
         const fastdds::dds::DataWriterQos& qos,
@@ -707,6 +736,35 @@ bool FastDDSSubscriber::create_by_bin(
         set_qos_from_xrce_object(qos, subscriber_xrce);
         ptr_ = participant_->create_subscriber(qos);
         rv = (nullptr != ptr_);
+    }
+    return rv;
+}
+
+bool FastDDSSubscriber::match_from_xml(
+        const std::string& xml) const
+{
+    bool rv = false;
+    if (nullptr != ptr_)
+    {
+        fastdds::dds::SubscriberQos qos = participant_->get_ptr()->get_default_subscriber_qos();
+        if (xml.size() == 0 ||
+                fastdds::dds::RETCODE_OK == participant_->get_ptr()->get_subscriber_qos_from_xml(xml, qos))
+        {
+            rv = (ptr_->get_qos() == qos);
+        }
+    }
+    return rv;
+}
+
+bool FastDDSSubscriber::match_from_bin(
+        const dds::xrce::OBJK_Subscriber_Binary& subscriber_xrce) const
+{
+    bool rv = false;
+    if (nullptr != ptr_)
+    {
+        fastdds::dds::SubscriberQos qos = fastdds::dds::SUBSCRIBER_QOS_DEFAULT;
+        set_qos_from_xrce_object(qos, subscriber_xrce);
+        rv = (ptr_->get_qos() == qos);
     }
     return rv;
 }
