@@ -378,8 +378,33 @@ TEST_P(AgentUnitTests, CreatePublisherByXml)
     agent_.create_client(client_key_, 0x01, 512, GetParam(), result);
 
     const char* participant_ref = "default_xrce_participant";
-    const char* xml_one = "publisher_one";
-    const char* xml_two = "publisher_two";
+    const char* xml_one =
+            R"(
+        <dds>
+            <data_writer profile_name="publisher_one">
+                <qos>
+                    <partition>
+                        <names>
+                            <name>partition_one</name>
+                        </names>
+                    </partition>
+                </qos>
+            </data_writer>
+        </dds>)";
+
+    const char* xml_two =
+            R"(
+        <dds>
+            <data_writer profile_name="publisher_two">
+                <qos>
+                    <partition>
+                        <names>
+                            <name>partition_two</name>
+                        </names>
+                    </partition>
+                </qos>
+            </data_writer>
+        </dds>)";
 
     const uint16_t publisher_id = 0x00;
     const uint16_t participant_id = 0x00;
@@ -443,8 +468,33 @@ TEST_P(AgentUnitTests, CreateSubscriberByXml)
     agent_.create_client(client_key_, 0x01, 512, GetParam(), result);
 
     const char* participant_ref = "default_xrce_participant";
-    const char* xml_one = "subscriber_one";
-    const char* xml_two = "subscriber_two";
+    const char* xml_one =
+            R"(
+        <dds>
+            <data_reader profile_name="subscriber_one">
+                <qos>
+                    <partition>
+                        <names>
+                            <name>partition_one</name>
+                        </names>
+                    </partition>
+                </qos>
+            </data_reader>
+        </dds>)";
+
+    const char* xml_two =
+            R"(
+        <dds>
+            <data_reader profile_name="subscriber_two">
+                <qos>
+                    <partition>
+                        <names>
+                            <name>partition_two</name>
+                        </names>
+                    </partition>
+                </qos>
+            </data_reader>
+        </dds>)";
 
     const uint16_t subscriber_id = 0x00;
     const uint16_t participant_id = 0x00;
@@ -509,7 +559,7 @@ TEST_P(AgentUnitTests, CreateDataWriterByRef)
 
     const char* participant_ref = "default_xrce_participant";
     const char* topic_ref = "shapetype_topic";
-    const char* publisher_xml = "publisher";
+    const char* publisher_xml = "";
     const char* ref_one = "shapetype_data_writer";
     const char* ref_two = "shapetype_data_writer_two";
 
@@ -590,7 +640,7 @@ TEST_P(AgentUnitTests, CreateDataWriterByXml)
 
     const char* participant_ref = "default_xrce_participant";
     const char* topic_ref = "helloworld_topic";
-    const char* publisher_xml = "publisher";
+    const char* publisher_xml = "";
     const char* xml_one =
             R"(
         <dds>
@@ -710,7 +760,7 @@ TEST_P(AgentUnitTests, CreateDataReaderByRef)
 
     const char* participant_ref = "default_xrce_participant";
     const char* topic_ref = "shapetype_topic";
-    const char* subscriber_xml = "subscriber";
+    const char* subscriber_xml = "";
     const char* ref_one = "shapetype_data_reader";
     const char* ref_two = "shapetype_data_reader_two";
 
@@ -792,7 +842,7 @@ TEST_P(AgentUnitTests, CreateDataReaderByXml)
 
     const char* participant_ref = "default_xrce_participant";
     const char* topic_ref = "helloworld_topic";
-    const char* subscriber_xml = "subscriber";
+    const char* subscriber_xml = "";
     const char* xml_one =
             R"(
         <dds>
