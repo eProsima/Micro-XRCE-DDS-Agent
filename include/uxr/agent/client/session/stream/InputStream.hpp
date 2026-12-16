@@ -198,11 +198,13 @@ class ReliableInputStream
 {
 public:
     ReliableInputStream()
-        : last_handled_(UINT16_MAX),
-          last_announced_(UINT16_MAX),
-          fragment_msg_{},
-          fragment_message_available_(false)
-    {}
+        : last_handled_(UINT16_MAX)
+        , last_announced_(UINT16_MAX)
+        , fragment_msg_{}
+        , fragment_message_available_(false)
+        , discarding_fragments_(false)
+    {
+    }
 
     ~ReliableInputStream() = default;
 
@@ -240,6 +242,7 @@ private:
     std::map<uint16_t, InputMessagePtr> messages_;
     std::vector<uint8_t> fragment_msg_;
     bool fragment_message_available_;
+    bool discarding_fragments_;
     std::mutex mtx_;
 };
 
@@ -363,11 +366,29 @@ inline void ReliableInputStream::reset()
     last_handled_ = UINT16_MAX;
     last_announced_ = UINT16_MAX;
     messages_.clear();
+    fragment_msg_.clear();
+    fragment_message_available_ = false;
+    discarding_fragments_ = false;
 }
 
 inline void ReliableInputStream::push_fragment(InputMessagePtr& message)
 {
+    /* Discard the fragment if it carries less payload than it declares. */
+    if (!message->has_complete_submessage())
+    {
+        return;
+    }
+
     std::lock_guard<std::mutex> lock(mtx_);
+
+    const bool last_fragment = (0 != (dds::xrce::FLAG_LAST_FRAGMENT & message->get_subheader().flags()));
+
+    /* Drop the remaining fragments of a message discarded for exceeding the maximum size. */
+    if (discarding_fragments_)
+    {
+        discarding_fragments_ = !last_fragment;
+        return;
+    }
 
     /* Add header in case. */
     if (fragment_msg_.empty())
@@ -380,11 +401,23 @@ inline void ReliableInputStream::push_fragment(InputMessagePtr& message)
     /* Append fragment. */
     size_t position = fragment_msg_.size();
     size_t fragment_size = message->get_subheader().submessage_length();
+
+    /*
+     * Discard the message being reassembled if the fragment exceeds the maximum size. Its remaining fragments,
+     * up to the last one, are dropped as well: otherwise they would be reassembled into a new message.
+     */
+    if (MAX_FRAGMENTED_MESSAGE_SIZE < position + fragment_size)
+    {
+        fragment_msg_.clear();
+        discarding_fragments_ = !last_fragment;
+        return;
+    }
+
     fragment_msg_.resize(position + fragment_size);
     message->get_raw_payload(fragment_msg_.data() + position, fragment_size);
 
     /* Check if last message. */
-    fragment_message_available_ = (0 != (dds::xrce::FLAG_LAST_FRAGMENT & message->get_subheader().flags()));
+    fragment_message_available_ = last_fragment;
 }
 
 inline bool ReliableInputStream::pop_fragment_message(InputMessagePtr& message)

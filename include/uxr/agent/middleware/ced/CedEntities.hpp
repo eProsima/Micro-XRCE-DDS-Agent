@@ -241,7 +241,7 @@ public:
     const std::shared_ptr<CedParticipant>& get_participant() const { return  participant_; }
 
 private:
-    const std::shared_ptr<CedParticipant>& participant_;
+    const std::shared_ptr<CedParticipant> participant_;
 };
 
 /**********************************************************************************************************************

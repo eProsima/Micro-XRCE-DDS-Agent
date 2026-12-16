@@ -79,6 +79,19 @@ public:
     bool has_hard_liveliness_check() const { return hard_liveliness_check_; }
 
     uint8_t & get_hard_liveliness_check_tries() { return hard_liveliness_check_tries_; }
+
+    /**
+     * @brief Checks that the client properties have valid values. When present:
+     *        - 'uxr_hl' (hard liveliness check timeout) must be a non-negative integer number of
+     *          milliseconds that fits in an int.
+     *        - 'uxr_sm' (shared memory) must be "0" or "1". Only checked if UAGENT_FAST_PROFILE is defined.
+     *        Other properties are not checked.
+     * @param properties Client properties, as received in the CLIENT_Representation.
+     * @return true if all the properties are valid, false otherwise.
+     */
+    static bool ParseProperties(
+            const std::unordered_map<std::string, std::string>& properties);
+
 private:
     bool create_object(
             const dds::xrce::ObjectId& object_id,

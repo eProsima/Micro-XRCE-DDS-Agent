@@ -34,6 +34,30 @@
 namespace eprosima {
 namespace uxr {
 
+namespace {
+
+/*
+ * Parses a 'uxr_hl' value: a non-negative number of milliseconds that fits in an int, with nothing after it.
+ * Never throws, so it is safe on values that come straight from the network.
+ */
+bool parse_hard_liveliness_timeout(
+        const std::string& value,
+        int& timeout)
+{
+    try
+    {
+        size_t parsed = 0;
+        timeout = std::stoi(value, &parsed);
+        return (value.size() == parsed) && (0 <= timeout);
+    }
+    catch (...)
+    {
+        return false;
+    }
+}
+
+} // namespace
+
 ProxyClient::ProxyClient(
         const dds::xrce::CLIENT_Representation& representation,
         Middleware::Kind middleware_kind,
@@ -79,15 +103,43 @@ ProxyClient::ProxyClient(
         }
 #endif
     }
-    hard_liveliness_check_ = properties_.find("uxr_hl") != properties_.end();
-    if (hard_liveliness_check_) {
-        client_dead_time_ = std::chrono::milliseconds(std::stoi(properties_["uxr_hl"]));
+    // ParseProperties() rejects an invalid 'uxr_hl' before a client is created. Should one get here anyway,
+    // hard liveliness stays disabled instead of throwing out of the constructor.
+    auto it_hl = properties_.find("uxr_hl");
+    int timeout = 0;
+    hard_liveliness_check_ = (properties_.end() != it_hl) && parse_hard_liveliness_timeout(it_hl->second, timeout);
+    if (hard_liveliness_check_)
+    {
+        client_dead_time_ = std::chrono::milliseconds(timeout);
         UXR_AGENT_LOG_INFO(
             UXR_DECORATE_GREEN("session hard timeout enabled"),
             "client_key: 0x{:08X}, timeout: {} ms",
             conversion::clientkey_to_raw(representation.client_key()),
-            std::stoi(properties_["uxr_hl"]));
+            timeout);
     }
+}
+
+bool ProxyClient::ParseProperties(
+        const std::unordered_map<std::string, std::string>& properties)
+{
+#ifdef UAGENT_FAST_PROFILE
+    /* 'uxr_sm': shared memory (intraprocess), "0" or "1". */
+    auto it_sm = properties.find("uxr_sm");
+    if ((properties.end() != it_sm) && ("0" != it_sm->second) && ("1" != it_sm->second))
+    {
+        return false;
+    }
+#endif // ifdef UAGENT_FAST_PROFILE
+
+    /* 'uxr_hl': hard liveliness check timeout, a non-negative number of milliseconds. */
+    auto it_hl = properties.find("uxr_hl");
+    int timeout = 0;
+    if ((properties.end() != it_hl) && !parse_hard_liveliness_timeout(it_hl->second, timeout))
+    {
+        return false;
+    }
+
+    return true;
 }
 
 dds::xrce::ResultStatus ProxyClient::create_object(
