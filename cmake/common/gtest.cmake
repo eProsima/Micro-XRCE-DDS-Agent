@@ -104,8 +104,9 @@ macro(add_gtest test)
         # One CTest entry per test in the executable, including each instance of a value-parameterized
         # test. The tests are listed by running the executable after it is built, so only compiled tests
         # get an entry. Parameterized instances keep gtest's index (/0) in their names: the value of a
-        # parameter without a gtest printer, such as an enum, would be printed as raw bytes.
-        gtest_discover_tests(${test} NO_PRETTY_VALUES)
+        # parameter without a gtest printer, such as an enum, would be printed as raw bytes. Hitting the
+        # discovery timeout fails the build, so allow more than the 5 s default for busy CI runners.
+        gtest_discover_tests(${test} NO_PRETTY_VALUES DISCOVERY_TIMEOUT 60)
     else()
         add_test(NAME ${test} COMMAND ${test})
 
