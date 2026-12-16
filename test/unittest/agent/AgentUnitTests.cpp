@@ -455,6 +455,12 @@ TEST_P(AgentUnitTests, CreatePublisherByXml)
     EXPECT_TRUE(agent_.delete_publisher(client_key_, publisher_id, result));
 
     /*
+     * Create Publisher with invalid XML.
+     */
+    EXPECT_FALSE(agent_.create_publisher_by_xml(client_key_, publisher_id, participant_id, "error", flag, result));
+    EXPECT_EQ(result, agent_.OpResult::DDS_ERROR);
+
+    /*
      * Create Publisher with unknown Participant.
      */
     EXPECT_FALSE(agent_.create_publisher_by_xml(client_key_, publisher_id, 0x01, xml_one, flag, result));
@@ -543,6 +549,12 @@ TEST_P(AgentUnitTests, CreateSubscriberByXml)
      * Delete Subscriber.
      */
     EXPECT_TRUE(agent_.delete_subscriber(client_key_, subscriber_id, result));
+
+    /*
+     * Create Subscriber with invalid XML.
+     */
+    EXPECT_FALSE(agent_.create_subscriber_by_xml(client_key_, subscriber_id, participant_id, "error", flag, result));
+    EXPECT_EQ(result, agent_.OpResult::DDS_ERROR);
 
     /*
      * Create Subscriber with unknown Participant.
