@@ -78,3 +78,34 @@ set_target_properties(test-seq-num PROPERTIES
     CXX_STANDARD_REQUIRED
         YES
     )
+
+###################################################################################################
+# TimeTests
+###################################################################################################
+
+set(SRCS
+    TimeTests.cpp
+    )
+add_executable(test-time ${SRCS})
+add_gtest(test-time
+    SOURCES
+        ${SRCS}
+    )
+target_include_directories(test-time
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+        ${GTEST_INCLUDE_DIRS}
+    )
+
+target_link_libraries(test-time
+    PRIVATE
+        ${GTEST_LIBRARIES}
+        ${CMAKE_THREAD_LIBS_INIT}
+    )
+
+set_target_properties(test-time PROPERTIES
+    CXX_STANDARD
+        11
+    CXX_STANDARD_REQUIRED
+        YES
+    )
