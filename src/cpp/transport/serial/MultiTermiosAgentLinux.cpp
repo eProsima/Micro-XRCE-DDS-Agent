@@ -85,12 +85,12 @@ void MultiTermiosAgent::init_multiport()
                         new_attrs.c_cc[VMIN] = termios_attrs_.c_cc[VMIN];
                         new_attrs.c_cc[VTIME] = termios_attrs_.c_cc[VTIME];
 
-#if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__
+#if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__ || __QNX__
                         cfsetispeed(&new_attrs, termios_attrs_.c_ispeed);
-#endif // if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__
-#if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__
+#endif // if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__ || __QNX__
+#if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__ || __QNX__
                         cfsetospeed(&new_attrs, termios_attrs_.c_ospeed);
-#endif // if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__
+#endif // if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__ || __QNX__
 
                         if (0 == tcsetattr(aux_poll_fd.fd, TCSANOW, &new_attrs))
                         {
