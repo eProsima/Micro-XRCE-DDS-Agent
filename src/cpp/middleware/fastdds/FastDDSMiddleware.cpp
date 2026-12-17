@@ -1167,6 +1167,58 @@ bool FastDDSMiddleware::matched_topic_from_bin(
     return rv;
 }
 
+bool FastDDSMiddleware::matched_publisher_from_xml(
+        uint16_t publisher_id,
+        const std::string& xml) const
+{
+    bool rv = false;
+    auto it = publishers_.find(publisher_id);
+    if (publishers_.end() != it)
+    {
+        rv = it->second->match_from_xml(xml);
+    }
+    return rv;
+}
+
+bool FastDDSMiddleware::matched_publisher_from_bin(
+        uint16_t publisher_id,
+        const dds::xrce::OBJK_Publisher_Binary& publisher_xrce) const
+{
+    bool rv = false;
+    auto it = publishers_.find(publisher_id);
+    if (publishers_.end() != it)
+    {
+        rv = it->second->match_from_bin(publisher_xrce);
+    }
+    return rv;
+}
+
+bool FastDDSMiddleware::matched_subscriber_from_xml(
+        uint16_t subscriber_id,
+        const std::string& xml) const
+{
+    bool rv = false;
+    auto it = subscribers_.find(subscriber_id);
+    if (subscribers_.end() != it)
+    {
+        rv = it->second->match_from_xml(xml);
+    }
+    return rv;
+}
+
+bool FastDDSMiddleware::matched_subscriber_from_bin(
+        uint16_t subscriber_id,
+        const dds::xrce::OBJK_Subscriber_Binary& subscriber_xrce) const
+{
+    bool rv = false;
+    auto it = subscribers_.find(subscriber_id);
+    if (subscribers_.end() != it)
+    {
+        rv = it->second->match_from_bin(subscriber_xrce);
+    }
+    return rv;
+}
+
 bool FastDDSMiddleware::matched_datawriter_from_ref(
         uint16_t datawriter_id,
         const std::string& ref) const

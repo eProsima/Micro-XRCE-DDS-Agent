@@ -448,6 +448,34 @@ bool CedMiddleware::matched_topic_from_bin(
     return matched_topic_from_ref(topic_id, topic_xrce.topic_name());
 }
 
+bool CedMiddleware::matched_publisher_from_xml(
+        uint16_t publisher_id,
+        const std::string& /* xml */) const
+{
+    return publishers_.end() != publishers_.find(publisher_id);
+}
+
+bool CedMiddleware::matched_publisher_from_bin(
+        uint16_t publisher_id,
+        const dds::xrce::OBJK_Publisher_Binary& /* publisher_xrce */) const
+{
+    return publishers_.end() != publishers_.find(publisher_id);
+}
+
+bool CedMiddleware::matched_subscriber_from_xml(
+        uint16_t subscriber_id,
+        const std::string& /* xml */) const
+{
+    return subscribers_.end() != subscribers_.find(subscriber_id);
+}
+
+bool CedMiddleware::matched_subscriber_from_bin(
+        uint16_t subscriber_id,
+        const dds::xrce::OBJK_Subscriber_Binary& /* subscriber_xrce */) const
+{
+    return subscribers_.end() != subscribers_.find(subscriber_id);
+}
+
 bool CedMiddleware::matched_datawriter_from_ref(
         uint16_t datawriter_id,
         const std::string& ref) const

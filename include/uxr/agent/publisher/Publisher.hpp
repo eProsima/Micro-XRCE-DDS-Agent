@@ -47,10 +47,7 @@ public:
             const Publisher&) = delete;
 
     bool matched(
-            const dds::xrce::ObjectVariant& ) const final
-    {
-        return true;
-    }
+            const dds::xrce::ObjectVariant& new_object_rep) const final;
 
 private:
 

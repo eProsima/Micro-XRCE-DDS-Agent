@@ -81,5 +81,55 @@ Publisher::~Publisher()
     proxy_client_->get_middleware().delete_publisher(get_raw_id());
 }
 
+bool Publisher::matched(
+        const dds::xrce::ObjectVariant& new_object_rep) const
+{
+    /* Check ObjectKind. */
+    if ((get_id().at(1) & 0x0F) != new_object_rep._d())
+    {
+        return false;
+    }
+
+    bool rv = false;
+    switch (new_object_rep.publisher().representation()._d())
+    {
+        case dds::xrce::REPRESENTATION_AS_XML_STRING:
+        {
+            const std::string& xml = new_object_rep.publisher().representation().string_representation();
+            rv = proxy_client_->get_middleware().matched_publisher_from_xml(get_raw_id(), xml);
+            break;
+        }
+        case dds::xrce::REPRESENTATION_IN_BINARY:
+        {
+            auto rep = new_object_rep.publisher().representation();
+            dds::xrce::OBJK_Publisher_Binary publisher_xrce;
+
+            fastcdr::FastBuffer fastbuffer{reinterpret_cast<char*>(const_cast<uint8_t*>(rep.binary_representation().data())),
+                                           rep.binary_representation().size()};
+            eprosima::fastcdr::Cdr::Endianness endianness =
+                    static_cast<eprosima::fastcdr::Cdr::Endianness>(new_object_rep.endianness());
+            eprosima::fastcdr::Cdr cdr(fastbuffer, endianness, eprosima::fastcdr::CdrVersion::XCDRv1);
+            try
+            {
+                publisher_xrce.deserialize(cdr);
+            }
+            catch (eprosima::fastcdr::exception::Exception& /*exception*/)
+            {
+                UXR_AGENT_LOG_ERROR(
+                    UXR_DECORATE_RED("deserialization error"),
+                    "buffer: {:X}",
+                    UXR_AGENT_LOG_TO_HEX(fastbuffer.getBuffer(), fastbuffer.getBuffer() + fastbuffer.getBufferSize()));
+                break;
+            }
+
+            rv = proxy_client_->get_middleware().matched_publisher_from_bin(get_raw_id(), publisher_xrce);
+            break;
+        }
+        default:
+            break;
+    }
+    return rv;
+}
+
 } // namespace uxr
 } // namespace eprosima

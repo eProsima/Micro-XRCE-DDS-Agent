@@ -432,6 +432,8 @@ TEST_P(AgentUnitTests, CreatePublisherByXml)
     flag = agent_.CreationFlag::REUSE_MODE;
     EXPECT_TRUE(agent_.create_publisher_by_xml(client_key_, publisher_id, participant_id, xml_one, flag, result));
     EXPECT_EQ(result, agent_.OpResult::OK_MATCHED);
+    EXPECT_FALSE(agent_.create_publisher_by_xml(client_key_, publisher_id, participant_id, xml_two, flag, result));
+    EXPECT_EQ(result, agent_.OpResult::MISMATCH_ERROR);
 
     /*
      * Create Publisher over an existing with REPLACE flag.
@@ -447,6 +449,10 @@ TEST_P(AgentUnitTests, CreatePublisherByXml)
      */
     flag = agent_.CreationFlag::REUSE_MODE | agent_.CreationFlag::REPLACE_MODE;
     EXPECT_TRUE(agent_.create_publisher_by_xml(client_key_, publisher_id, participant_id, xml_two, flag, result));
+    EXPECT_EQ(result, agent_.OpResult::OK_MATCHED);
+    EXPECT_TRUE(agent_.create_publisher_by_xml(client_key_, publisher_id, participant_id, xml_one, flag, result));
+    EXPECT_EQ(result, agent_.OpResult::OK);
+    EXPECT_TRUE(agent_.create_publisher_by_xml(client_key_, publisher_id, participant_id, xml_one, flag, result));
     EXPECT_EQ(result, agent_.OpResult::OK_MATCHED);
 
     /*
@@ -528,6 +534,8 @@ TEST_P(AgentUnitTests, CreateSubscriberByXml)
     flag = agent_.CreationFlag::REUSE_MODE;
     EXPECT_TRUE(agent_.create_subscriber_by_xml(client_key_, subscriber_id, participant_id, xml_one, flag, result));
     EXPECT_EQ(result, agent_.OpResult::OK_MATCHED);
+    EXPECT_FALSE(agent_.create_subscriber_by_xml(client_key_, subscriber_id, participant_id, xml_two, flag, result));
+    EXPECT_EQ(result, agent_.OpResult::MISMATCH_ERROR);
 
     /*
      * Create Subscriber over an existing with REPLACE flag.
@@ -543,6 +551,10 @@ TEST_P(AgentUnitTests, CreateSubscriberByXml)
      */
     flag = agent_.CreationFlag::REUSE_MODE | agent_.CreationFlag::REPLACE_MODE;
     EXPECT_TRUE(agent_.create_subscriber_by_xml(client_key_, subscriber_id, participant_id, xml_two, flag, result));
+    EXPECT_EQ(result, agent_.OpResult::OK_MATCHED);
+    EXPECT_TRUE(agent_.create_subscriber_by_xml(client_key_, subscriber_id, participant_id, xml_one, flag, result));
+    EXPECT_EQ(result, agent_.OpResult::OK);
+    EXPECT_TRUE(agent_.create_subscriber_by_xml(client_key_, subscriber_id, participant_id, xml_one, flag, result));
     EXPECT_EQ(result, agent_.OpResult::OK_MATCHED);
 
     /*
