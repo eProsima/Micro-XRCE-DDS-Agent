@@ -24,6 +24,33 @@
 #include <spdlog/fmt/ostr.h>
 #include <spdlog/fmt/bin_to_hex.h>
 #include <spdlog/sinks/stdout_sinks.h>
+
+// Since fmt 9, a type is no longer formatted through its operator<< unless a formatter says so.
+// These are the types the Agent logs through operator<<.
+#if defined(FMT_VERSION) && FMT_VERSION >= 90000
+namespace dds {
+namespace xrce {
+class TransportAddress;
+} // namespace xrce
+} // namespace dds
+namespace eprosima {
+namespace uxr {
+class CanEndPoint;
+class CustomEndPoint;
+class IPv4EndPoint;
+class IPv6EndPoint;
+class MultiSerialEndPoint;
+class SerialEndPoint;
+} // namespace uxr
+} // namespace eprosima
+template<> struct fmt::formatter<dds::xrce::TransportAddress>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::uxr::CanEndPoint>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::uxr::CustomEndPoint>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::uxr::IPv4EndPoint>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::uxr::IPv6EndPoint>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::uxr::MultiSerialEndPoint>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::uxr::SerialEndPoint>: fmt::ostream_formatter {};
+#endif // if defined(FMT_VERSION) && FMT_VERSION >= 90000
 #endif // ifdef UAGENT_LOGGER_PROFILE
 
 #ifdef _WIN32
