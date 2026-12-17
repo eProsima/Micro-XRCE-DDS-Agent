@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+include(GoogleTest)
+
 option(GTEST_INDIVIDUAL "Activate the execution of GTest tests" OFF)
 
 macro(check_gtest)
@@ -80,71 +82,31 @@ macro(add_gtest test)
     cmake_parse_arguments(GTEST "" "" "${multiValueArgs}" ${ARGN})
 
     if(GTEST_INDIVIDUAL)
-        if(WIN32)
-            set(WIN_PATH "$ENV{PATH}")
-            get_target_property(LINK_LIBRARIES_ ${test} LINK_LIBRARIES)
-            if(NOT "${LINK_LIBRARIES_}" STREQUAL "LINK_LIBRARIES_-NOTFOUND")
-                foreach(LIBRARY_LINKED ${LINK_LIBRARIES_})
-                    if(TARGET ${LIBRARY_LINKED})
-                        set(WIN_PATH "$<TARGET_FILE_DIR:${LIBRARY_LINKED}>;${WIN_PATH}")
-                    endif()
-                endforeach()
-            endif()
-            foreach(DEP ${GTEST_DEPENDENCIES})
-                set(WIN_PATH "$<TARGET_FILE_DIR:${DEP}>;${WIN_PATH}")
-            endforeach()
-            string(REPLACE ";" "\\;" WIN_PATH "${WIN_PATH}")
+        # gtest_discover_tests() can't pass a list or a value containing ';' to the tests
+        if(GTEST_ENVIRONMENTS)
+            message(FATAL_ERROR "add_gtest(${test}): ENVIRONMENTS is not supported with GTEST_INDIVIDUAL")
         endif()
 
-        foreach(GTEST_SOURCE_FILE ${GTEST_SOURCES})
-            file(STRINGS ${GTEST_SOURCE_FILE} GTEST_NAMES REGEX ^TEST)
+        if(WIN32)
+            # Discovery runs the executable at build time, outside CTest, so it can't rely on a PATH set
+            # for the tests. Copy the DLLs it links against next to it. This must be added before
+            # gtest_discover_tests(), because POST_BUILD commands run in the order they are added.
+            if(CMAKE_VERSION VERSION_LESS 3.21)
+                message(FATAL_ERROR "add_gtest(${test}): GTEST_INDIVIDUAL on Windows requires CMake 3.21 or newer")
+            endif()
+            add_custom_command(TARGET ${test} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:$<TARGET_RUNTIME_DLLS:${test}>>,copy_if_different,true>
+                    $<TARGET_RUNTIME_DLLS:${test}> $<TARGET_FILE_DIR:${test}>
+                COMMAND_EXPAND_LISTS
+                )
+        endif()
 
-            # Search for google value-parameterized tests instantiations
-            unset(GTEST_INSTANTATIONS) # list of instantiations names
-            file(STRINGS ${GTEST_SOURCE_FILE} GTEST_INSTANTIATION_NAMES REGEX ^INSTANTIATE_TEST_CASE_P)
-            foreach(GTEST_INSTANTIATION_NAME ${GTEST_INSTANTIATION_NAMES})
-                # Search and append all instantiation names
-                string(REGEX REPLACE ["\) \(,"] ";" GTEST_INSTANTIATION_NAME ${GTEST_INSTANTIATION_NAME})
-                list(GET GTEST_INSTANTIATION_NAME 1 GTEST_INSTANTIATION_NAME)
-                list(APPEND GTEST_INSTANTATIONS ${GTEST_INSTANTIATION_NAME})
-            endforeach()
-
-            foreach(GTEST_NAME ${GTEST_NAMES})
-                unset(GTEST_TEMPLATE_TEST) # flag if current test is a value-parametrized one
-                string(REGEX MATCH ^TEST_P GTEST_TEMPLATE_TEST ${GTEST_NAME})
-                string(REGEX REPLACE ["\) \(,"] ";" GTEST_NAME ${GTEST_NAME})
-
-                list(GET GTEST_NAME 1 GTEST_GROUP_NAME)
-                list(GET GTEST_NAME 3 GTEST_NAME)
-                if (GTEST_INSTANTATIONS AND GTEST_TEMPLATE_TEST)
-                    # In case is a value-paremetrized test and there are instantiations generate test calls per instantiation
-                    # Note the /*. This test will execute all the parameters combinations
-                    foreach(GTEST_INSTATATION_NAME ${GTEST_INSTANTATIONS})
-                        add_test(NAME ${GTEST_INSTATATION_NAME}.${GTEST_GROUP_NAME}.${GTEST_NAME}
-                            COMMAND ${test}
-                            --gtest_filter=${GTEST_INSTATATION_NAME}/${GTEST_GROUP_NAME}.${GTEST_NAME}/*)
-                        # Add environment
-                        if(WIN32)
-                            set_property(TEST ${GTEST_INSTATATION_NAME}.${GTEST_GROUP_NAME}.${GTEST_NAME} APPEND PROPERTY ENVIRONMENT "PATH=${WIN_PATH}")
-                        endif()
-                    endforeach()
-
-                else()
-                    add_test(NAME ${GTEST_GROUP_NAME}.${GTEST_NAME}
-                        COMMAND ${test}
-                        --gtest_filter=${GTEST_GROUP_NAME}.${GTEST_NAME})
-                    # Add environment
-                    if(WIN32)
-                        set_property(TEST ${GTEST_GROUP_NAME}.${GTEST_NAME} APPEND PROPERTY ENVIRONMENT "PATH=${WIN_PATH}")
-                    endif()
-                endif()
-
-
-                foreach(property ${GTEST_ENVIRONMENTS})
-                    set_property(TEST ${GTEST_GROUP_NAME}.${GTEST_NAME} APPEND PROPERTY ENVIRONMENT "${property}")
-                endforeach()
-            endforeach()
-        endforeach()
+        # One CTest entry per test in the executable, including each instance of a value-parameterized
+        # test. The tests are listed by running the executable after it is built, so only compiled tests
+        # get an entry. Parameterized instances keep gtest's index (/0) in their names: the value of a
+        # parameter without a gtest printer, such as an enum, would be printed as raw bytes. Hitting the
+        # discovery timeout fails the build, so allow more than the 5 s default for busy CI runners.
+        gtest_discover_tests(${test} NO_PRETTY_VALUES DISCOVERY_TIMEOUT 60)
     else()
         add_test(NAME ${test} COMMAND ${test})
 
