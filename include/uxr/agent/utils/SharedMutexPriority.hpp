@@ -92,7 +92,7 @@ public:
             --shared_mtx_.shared_counter_;
             if (0 == shared_mtx_.shared_counter_)
             {
-                shared_mtx_.cv_.notify_one();
+                shared_mtx_.cv_.notify_all();
             }
             locked_ = false;
         }
@@ -125,8 +125,8 @@ public:
     {
         if (!locked_)
         {
-            ++shared_mtx_.exclusive_counter_;
             std::unique_lock<std::mutex> lock{shared_mtx_.mtx_};
+            ++shared_mtx_.exclusive_counter_;
             shared_mtx_.cv_.wait(
                 lock,
                 [&]
