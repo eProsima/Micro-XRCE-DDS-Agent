@@ -1076,21 +1076,20 @@ public:
         attr.c_cflag &= unsigned(~CSTOPB);  // Set one stop bit.
         attr.c_cflag &= unsigned(~CSIZE);   // Mask the character size bits.
         attr.c_cflag |= unsigned(CS8);      // Set 8 data bits.
+#if defined(CRTSCTS)
+        const unsigned hw_flow_control = unsigned(CRTSCTS);
+#elif defined(IHFLOW) && defined(OHFLOW)
+        const unsigned hw_flow_control = unsigned(IHFLOW | OHFLOW); // QNX
+#else
+#error "Hardware flow control is not supported on this platform: termios has neither CRTSCTS nor IHFLOW/OHFLOW"
+#endif // if defined(CRTSCTS)
         if (flow_control)
         {
-#ifdef CRTSCTS
-            attr.c_cflag |= unsigned(CRTSCTS);  // Enable hardware flow control.
-#elif defined(IHFLOW) && defined(OHFLOW)
-            attr.c_cflag |= unsigned(IHFLOW | OHFLOW); // Enable hardware flow control (QNX).
-#endif // ifdef CRTSCTS
+            attr.c_cflag |= hw_flow_control;    // Enable hardware flow control.
         }
         else
         {
-#ifdef CRTSCTS
-            attr.c_cflag &= unsigned(~CRTSCTS); // Disable hardware flow control.
-#elif defined(IHFLOW) && defined(OHFLOW)
-            attr.c_cflag &= unsigned(~(IHFLOW | OHFLOW)); // Disable hardware flow control (QNX).
-#endif // ifdef CRTSCTS
+            attr.c_cflag &= ~hw_flow_control;   // Disable hardware flow control.
         }
 
         /* Setting LOCAL OPTIONS. */
