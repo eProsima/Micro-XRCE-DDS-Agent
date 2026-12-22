@@ -109,3 +109,34 @@ set_target_properties(test-time PROPERTIES
     CXX_STANDARD_REQUIRED
         YES
     )
+
+###################################################################################################
+# SharedMutexPriorityTests
+###################################################################################################
+
+set(SRCS
+    SharedMutexPriorityTests.cpp
+    )
+add_executable(test-shared-mutex-priority ${SRCS})
+add_gtest(test-shared-mutex-priority
+    SOURCES
+        ${SRCS}
+    )
+target_include_directories(test-shared-mutex-priority
+    PRIVATE
+        ${PROJECT_SOURCE_DIR}/include
+        ${GTEST_INCLUDE_DIRS}
+    )
+
+target_link_libraries(test-shared-mutex-priority
+    PRIVATE
+        ${GTEST_LIBRARIES}
+        ${CMAKE_THREAD_LIBS_INIT}
+    )
+
+set_target_properties(test-shared-mutex-priority PROPERTIES
+    CXX_STANDARD
+        11
+    CXX_STANDARD_REQUIRED
+        YES
+    )
