@@ -25,6 +25,12 @@
 #include <fastcdr/Cdr.h>
 #include "../../xmlobjects/xmlobjects.h"
 
+// Since fmt 9, a type is no longer formatted through its operator<< unless a formatter says so.
+#if defined(FMT_VERSION) && FMT_VERSION >= 90000
+template<> struct fmt::formatter<eprosima::fastrtps::rtps::EntityId_t>: fmt::ostream_formatter {};
+template<> struct fmt::formatter<eprosima::fastrtps::rtps::GuidPrefix_t>: fmt::ostream_formatter {};
+#endif // if defined(FMT_VERSION) && FMT_VERSION >= 90000
+
 namespace eprosima {
 namespace uxr {
 
