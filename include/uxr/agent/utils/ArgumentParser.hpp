@@ -1076,13 +1076,20 @@ public:
         attr.c_cflag &= unsigned(~CSTOPB);  // Set one stop bit.
         attr.c_cflag &= unsigned(~CSIZE);   // Mask the character size bits.
         attr.c_cflag |= unsigned(CS8);      // Set 8 data bits.
+#if defined(CRTSCTS)
+        const unsigned hw_flow_control = unsigned(CRTSCTS);
+#elif defined(IHFLOW) && defined(OHFLOW)
+        const unsigned hw_flow_control = unsigned(IHFLOW | OHFLOW); // QNX
+#else
+#error "Hardware flow control is not supported on this platform: termios has neither CRTSCTS nor IHFLOW/OHFLOW"
+#endif // if defined(CRTSCTS)
         if (flow_control)
         {
-            attr.c_cflag |= unsigned(CRTSCTS);  // Enable hardware flow control.
+            attr.c_cflag |= hw_flow_control;    // Enable hardware flow control.
         }
         else
         {
-            attr.c_cflag &= unsigned(~CRTSCTS); // Disable hardware flow control.
+            attr.c_cflag &= ~hw_flow_control;   // Disable hardware flow control.
         }
 
         /* Setting LOCAL OPTIONS. */
@@ -1110,12 +1117,12 @@ public:
 
         /* Setting baudrate. */
         speed_t baudrate = getBaudRate(baudrate_str);
-#if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__
+#if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__ || __QNX__
         attr.c_ispeed = baudrate;
-#endif // if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__
-#if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__
+#endif // if _HAVE_STRUCT_TERMIOS_C_ISPEED || __APPLE__ || __QNX__
+#if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__ || __QNX__
         attr.c_ospeed = baudrate;
-#endif // if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__
+#endif // if _HAVE_STRUCT_TERMIOS_C_OSPEED || __APPLE__ || __QNX__
 
         return attr;
     }
