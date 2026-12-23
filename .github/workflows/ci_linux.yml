@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p build
           cd build
-          COVERAGE_FLAGS="-fwrapv -fprofile-arcs -ftest-coverage --coverage -fno-inline -fno-inline-small-functions -fno-default-inline"
+          COVERAGE_FLAGS="-fwrapv -fprofile-arcs -ftest-coverage --coverage -fno-inline -fno-inline-small-functions -fno-default-inline -fprofile-update=atomic"
           cmake .. \
             -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DUAGENT_BUILD_CI_TESTS=ON \
