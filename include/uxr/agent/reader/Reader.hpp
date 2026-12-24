@@ -143,7 +143,7 @@ inline void Reader<RA, WA>::read_task(
         ? SIZE_MAX
         : delivery_control_.max_bytes_per_second();
     TokenBucket token_bucket{rate};
-    bool stop_cond = false;
+    bool stop_cond = (max_samples_zero == delivery_control_.max_samples());
     uint16_t message_count = 0;
     std::vector<uint8_t> data;
     time_point<steady_clock> init_time = steady_clock::now();
