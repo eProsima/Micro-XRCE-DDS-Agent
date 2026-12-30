@@ -146,6 +146,8 @@ inline void Reader<RA, WA>::read_task(
     bool stop_cond = false;
     uint16_t message_count = 0;
     std::vector<uint8_t> data;
+    const milliseconds min_pace_period{delivery_control_.min_pace_period()};
+    time_point<steady_clock> last_push_time = steady_clock::now();
     time_point<steady_clock> init_time = steady_clock::now();
     time_point<steady_clock> final_time = (max_elapsed_time_unlimited == delivery_control_.max_elapsed_time())
         ? time_point<steady_clock>::max()
@@ -164,7 +166,24 @@ inline void Reader<RA, WA>::read_task(
                 {
                     do
                     {
-                        timeout = std::min(max_timeout, duration_cast<milliseconds>(final_time - steady_clock::now()));
+                        auto now = steady_clock::now();
+                        if (message_count > 0 && min_pace_period.count() > 0)
+                        {
+                            const auto pace_end = last_push_time + min_pace_period;
+                            while (running_cond_ && now < pace_end && now < final_time)
+                            {
+                                const auto step_end = std::min(
+                                    pace_end, std::min(final_time, now + milliseconds(1)));
+                                std::this_thread::sleep_until(step_end);
+                                now = steady_clock::now();
+                            }
+                        }
+                        if (!running_cond_ || now >= final_time)
+                        {
+                            break;
+                        }
+                        timeout = std::min(
+                            max_timeout, duration_cast<milliseconds>(final_time - now));
                         submessage_pushed = write_fn(write_args_, data, timeout);
                     }
                     while (running_cond_ && !submessage_pushed);
@@ -172,6 +191,11 @@ inline void Reader<RA, WA>::read_task(
                     if (submessage_pushed)
                     {
                         ++message_count;
+                        last_push_time = steady_clock::now();
+                    }
+                    else if (steady_clock::now() >= final_time)
+                    {
+                        break;
                     }
                 }
             }
