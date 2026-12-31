@@ -144,6 +144,7 @@ inline void Reader<RA, WA>::read_task(
         : delivery_control_.max_bytes_per_second();
     TokenBucket token_bucket{rate};
     bool stop_cond = false;
+    bool has_pushed = false;
     uint16_t message_count = 0;
     std::vector<uint8_t> data;
     const milliseconds min_pace_period{delivery_control_.min_pace_period()};
@@ -167,7 +168,7 @@ inline void Reader<RA, WA>::read_task(
                     do
                     {
                         auto now = steady_clock::now();
-                        if (message_count > 0 && min_pace_period.count() > 0)
+                        if (has_pushed && min_pace_period.count() > 0)
                         {
                             const auto pace_end = last_push_time + min_pace_period;
                             while (running_cond_ && now < pace_end && now < final_time)
@@ -191,6 +192,7 @@ inline void Reader<RA, WA>::read_task(
                     if (submessage_pushed)
                     {
                         ++message_count;
+                        has_pushed = true;
                         last_push_time = steady_clock::now();
                     }
                     else if (steady_clock::now() >= final_time)
